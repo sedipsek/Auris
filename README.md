@@ -2,8 +2,8 @@
 
 **한국어** | [English](README.en.md)
 
-자동 채보 AI 없이 **멀티모달 AI 청음 + 44.1 kHz 고전 신호처리(DSP)**만으로 MIDI · MusicXML · MuseScore 총보를 뽑아주는 프로젝트입니다.  
-*(지금은 MCP/CLI + Agent Skills 구성인데, 반응 좋으면 쓰기 편하게 따로 다듬어 볼게요.)*
+자동 채보 AI 없이 **멀티모달 AI 청음 + 44.1 kHz 고전 신호처리(DSP)** 만으로 MIDI · MusicXML · MuseScore 총보를 뽑아주는 프로젝트입니다.  
+*(지금은 MCP/CLI + Agent Skills 구성인데, 어느정도 안정화되면 따로 다듬어 볼게요.)*
 
 > 시험 기간(`~12.16`)이라 틈틈이 작업 중입니다. 시험 끝나고 정리되면 전체 코드를 공개할 예정이에요.
 
