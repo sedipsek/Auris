@@ -2,8 +2,7 @@
 
 [한국어](README.md) | **English**
 
-An open-source music transcription project that builds MIDI, MusicXML, and MuseScore full scores using **multimodal AI listening + classical 44.1 kHz DSP** — with **zero auto-transcription AI**.  
-*(Currently structured as an MCP/CLI + Agent Skills workflow; planning to polish the setup once the core stabilizes.)*
+An open-source music transcription project that builds MIDI, MusicXML, and MuseScore full scores using **multimodal AI listening + classical 44.1 kHz DSP** — with **zero auto-transcription AI**.
 
 > Actively built between exams (`~Dec 16`). Full source code and detailed technical docs will be published here once ready.
 
