@@ -9,20 +9,21 @@ An open-source music transcription project that builds MIDI, MusicXML, and MuseS
 
 ## Architecture
 - **No neural audio-to-MIDI models:** AI is used only for stem separation (BS-RoFormer, MVSep Mega 53, etc.) and direct listening/reasoning.
-- **Separated author & blind auditor:** Same-family self-review tended to miss its own errors, so roles are split across families:
+- **Separated author & independent reviewer:** Same-family self-review tended to miss its own errors, so roles are split across families:
   - **Author (`GPT 6.3 Astra`):** Macro structure, meter/tempo locking, key modulations, and multi-part authoring.
-  - **Blind Auditor (`Gemini 4 Neon xhigh` / `Carbon medium`):** Isolated audio + spectrogram verification to catch missed notes and rhythm errors.
+  - **Independent Reviewer (`Gemini 4 Neon xhigh`):** Separate read-only session comparing reference vs rendered audio, spectrograms, and the score digest to catch missed/extra notes and rhythm errors.
 - **Outputs:** MusicXML, MuseScore (`.mscz`), MIDI, PDF.
 
 ## Early Benchmarks
 
 | Model | Role | Result | Notes |
 |---|---|---|---|
-| **GPT 6.3 Astra** (`high`) | Author | **98.85 / 100** (432 / 440 notes) | Bass 100% · Piano 99.7% · Drums 99.6% · 12/12 exact meter & key |
-| **GPT 6.3 Astra** (`medium`) | Author | **91.04 / 100** (`2m 55s`) | Fast structure & rhythm / same-family self-audit `ΔF1 = 0.00` |
-| **Gemini 4 Neon xhigh** | Precision Audit | Blind **6/6** (`F1 1.000`, `0% FP`) | Sole hit on masked `0.17s` triplet via `0.35x` slow-mo |
-| **Gemini 4 Carbon medium** | Fast 1st Scan | Blind **6/6** (`F1 1.000`, `0% FP`) | `-43%` output tokens vs `Neon xhigh` |
-| **Dettato 2.0** (Neural AMT) | Baseline (Unused) | **85.06 / 100** (12-part `62.33`) | Drops to `83.28` on separated stems due to bleed artifacts |
+| **GPT 6.3 Astra** (`high`) | Author (solo) | Note **98.46** · Composite **98.85** (`19m 29s`, 432 / 440 notes) | Bass 100% · Piano 99.7% · Drums 99.6% · 12/12 exact meter & key |
+| **GPT 6.3 Astra** (`medium`) | Author (solo) | Note **89.38** · Composite **91.04** (`6m 47s`) | Fast draft assembly / same-family self-audit `ΔF1 = 0.00` |
+| **Gemini 4 Neon xhigh** | Independent Review | 6-case suite **6/6** (`F1 1.000`, `0% FP`) | Caught masked `0.17s` triplet via `0.35x` slow-mo on initial suite *(live review still being tuned)* |
+| **Dettato 2.0** (Neural AMT) | Baseline (Unused) | Note **85.06 / 100** (`13-part` boss track `62.33`) | Drops to `83.28` on separated stems due to bleed artifacts |
+
+*(For apples-to-apples comparison use `note_only_score_100`; `composite_score` also weights meter, key, expressions, and notation hygiene.)*
 
 ## Note
 I'm still learning software development and building this with heavy assistance from Gemini 4 Neon in Antigravity. English isn't my first language, so some phrasing in this file may feel rough.
