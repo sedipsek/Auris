@@ -18,10 +18,12 @@ An open-source music transcription project that builds MIDI, MusicXML, and MuseS
 
 ### 1. Real Human Performance — URMP `40_Miserere` (Woodwind Quintet, Blind)
 
-| System | Multi-Pitch On100 | Multi-Pitch On50 | Multi-Pitch OnOff50 | 1:1 Part On50 | Notes |
+| System | Pitch + Onset (±100ms) | Pitch + Onset (±50ms) | Pitch + Onset + Duration (±50ms) | Exact Instrument + Onset (±50ms) | Notes |
 |---|---:|---:|---:|---:|---|
-| **Auris** (`Astra high` + `Neon xhigh` + DSP alignment) | **0.929** | **0.787** | **0.697** | **0.755** | Bassoon `On100 1.000` · Review `+5.8%p`, DSP align `+2.6%p` |
-| **Dettato 2.0** (Neural AMT, unused) | — | 0.532 *(InstPool)* | — | — | `-25.5%p` behind Auris |
+| **Auris** (`Astra high` + `Neon xhigh` + DSP alignment) | **92.9%** | **78.7%** | **69.7%** | **75.5%** | Bassoon `100%` (±100ms) · Review `+5.8%p`, DSP align `+2.6%p` |
+| **Dettato 2.0** (Neural AMT, unused) | — | 53.2% *(instrument-pooled)* | — | — | `-25.5%p` behind Auris |
+
+*(Scored with standard `mir_eval` F1. `±100ms / ±50ms` measure notes matching both pitch and start time within that tolerance; `Duration` also requires matching note end time; `Exact Instrument` requires matching the specific woodwind part 1-to-1.)*
 
 ### 2. Earlier Synthetic Ground-Truth Benchmarks
 
