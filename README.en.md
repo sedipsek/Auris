@@ -2,28 +2,38 @@
 
 [한국어](README.md) | **English**
 
-An open-source music transcription project that builds MIDI, MusicXML, and MuseScore full scores using **multimodal AI listening + classical 44.1 kHz DSP** — with **zero auto-transcription AI**.
+An open-source music transcription project that produces publication-ready sheet music (MusicXML, MuseScore `.mscz`, PDF, and MIDI) by letting **multimodal AI listen directly and verify with 44.1 kHz classical DSP** — with **zero auto-transcription AI** (no neural audio-to-MIDI models).
 
-> Actively built between exams (`~Dec 16`). Full source code and detailed technical docs will be published here once ready.
+> Actively built between exams (`~Dec 16`). The full source code will be published here once cleaned up after exams.
 
-## Architecture
-- **No neural audio-to-MIDI models:** AI is used only for stem separation (BS-RoFormer, MVSep Mega 53, etc.) and direct listening/reasoning.
-- **Single-Writer + Independent Review (`GPT 6.3 Astra` → `Gemini 4 Neon xhigh`):**
-  - `Astra` authors the full score to keep meter, key, and voice continuity consistent across the piece.
-  - `Neon xhigh` inspects reference vs rendered audio, spectrograms, and the score in a separate read-only session to catch missed notes, wrong pitches, and timing errors *(we also tested live two-way co-authoring, and single-writer + blind review consistently scored higher in real benchmarks, so we standardized on it)*.
-- **Listening & DSP Toolkit:** Pitch-preserving time-stretch (`Rubber Band R3`), octave transposition, score-overlay CQT spectrograms, residual analysis, and micro-rubato onset alignment.
-- **Rendering & Outputs:** Deterministic FluidSynth (`MS Basic` / `GeneralUser GS` auto-selection + reference-pitch tuning) for the verification loop; MusicXML, MuseScore (`.mscz`), MIDI, PDF, and audio renders for final output.
+## How It Works
+
+- **No neural audio-to-MIDI models:** AI is used only for stem separation (BS-RoFormer, MVSep Mega 53, etc.) and direct listening/musical reasoning.
+- **Single-Writer + Isolated Independent Review (`GPT 6.3 Astra` → `Gemini 4 Neon xhigh`):**
+  - `Astra` writes the full score alone to keep meter, key, and voice leading consistent across the entire piece.
+  - `Neon xhigh` runs inside a separate read-only Linux `bwrap` sandbox, comparing lossless reference audio, exact-notation rendered audio, spectrograms, and per-bar notes to flag missing notes, wrong pitches, rhythm/articulation defects, and propose dry-run-validated patches. *(We also tested live two-way co-authoring; single-writer + independent review consistently scored higher in real benchmarks, so we standardized on it.)*
+- **Undistorted Lossless Listening:** Audio sent to the model is raw 44.1 kHz lossless stereo WAV (no hidden gain normalization, auto-alignment, fades, or MP3 compression). The model actively chooses listening lenses only when needed: Left/Right/Mid/Side channels, high-pass/low-pass EQ, pitch-preserving slow-down (`Rubber Band R3`), octave transposition, and click tracks.
+- **Two-Stage Rendering (Draft vs. Final):**
+  - **Verification draft:** Rendered with dry FluidSynth (tuned to measured concert pitch A4) using exact written note starts and durations so performance-timing tweaks cannot hide notation mistakes.
+  - **Publication final:** After passing orchestration checks (no simultaneous pitches on single-player wind/brass tracks, playable ranges, transposing key signatures) and a MusicXML round-trip check, MuseScore 4 exports MusicXML, `.mscz`, PDF, MIDI, and proof page images so every page is visually inspected.
+- **Meter-Error Guard & Phase-Safe DSP:** Left/right stereo energies are combined incoherently so out-of-phase audio never cancels out. Per-bar synchronization pins (anchors) that track natural human rubato include an **anchor tempo anomaly detector** so hidden meter mistakes (like squeezing a 3/4 bar into 4/4) cannot hide behind local speedup.
+- **Strictly Typed Editing (`ScorePatch`):** A Pydantic v2 schema rejects typos, voice collisions, and non-contiguous merges before writing. Audit sessions have no artificial tool-call or wall-clock caps on active work — only true 0-byte stall detection, zombie/PID-verified worker cleanup, and repeated-rejection loop guards.
 
 ## Benchmarks
 
-### 1. Real Human Performance — URMP `40_Miserere` (Woodwind Quintet, Blind)
+### 1. Real Human Performances — URMP (Blind, No Score or Instrument Hints)
 
-| System | Pitch + Onset (±100ms) | Pitch + Onset (±50ms) | Pitch + Onset + Duration (±50ms) | Exact Instrument + Onset (±50ms) | Notes |
-|---|---:|---:|---:|---:|---|
-| **Auris** (`Astra high` + `Neon xhigh` + DSP alignment) | **92.9%** | **78.7%** | **69.7%** | **75.5%** | Bassoon `100%` (±100ms) · Review `+5.8%p`, DSP align `+2.6%p` |
-| **Dettato 2.0** (Neural AMT, unused) | — | 53.2% *(instrument-pooled)* | — | — | `-25.5%p` behind Auris |
+| Piece (Ensemble) | Setup | Pitch + Onset (±100ms) | Pitch + Onset (±50ms) | Pitch + Onset + Duration (±50ms) | Exact Instrument + Onset (±50ms) | Notes |
+|---|---|---:|---:|---:|---:|---|
+| `40_Miserere` (Woodwind Quintet) | `Astra high` + `Neon xhigh` + DSP align | **92.9%** | **78.7%** | **69.7%** | **75.5%** | Bassoon `100%` (±100ms) · Review `+5.8%p`, align `+2.6%p` |
+| `40_Miserere` (Woodwind Quintet) | **Dettato 2.0** (Neural AMT, unused) | — | 53.2% *(instrument-pooled)* | — | — | `-25.5%p` behind Auris |
+| `43_Chorale` (Brass Quintet, 501 notes) | v3 `Astra medium` solo *(13.4 min)* | **90.3%** | **80.4%** | **58.5%** | **80.4%** | `100%` instrument accuracy on matched notes · Trumpet `98.5%`, Tuba `95.4%` *(±100ms)* |
+| `24_Pirates` (String Quartet, 533 notes) | v3 `Astra medium` solo *(8.5 min)* | **78.4%** | **68.3%** | **40.4%** | **48.4%** | Cello standalone score onset F1 `99.7%` (177 / 178 notes) |
 
-*(Scored with standard `mir_eval` F1. `±100ms / ±50ms` measure notes matching both pitch and start time within that tolerance; `Duration` also requires matching note end time; `Exact Instrument` requires matching the specific woodwind part 1-to-1.)*
+*(Scored with standard `mir_eval` F1. `±100ms / ±50ms` measure notes matching both pitch and start time within that tolerance; `Duration` also requires matching note end time; `Exact Instrument` requires matching the exact part 1-to-1.)*
+
+- During the `43_Chorale` and `24_Pirates` runs, an external account verification interruption prevented the independent auditor from running, so both rows are **pure `medium` solo scores**. In a follow-up standalone `Neon xhigh` audit across all 11 sections, every section (`11/11`) returned a valid patch; even with blind auto-apply (no `Astra` review), `24_Pirates` improved across every metric (`78.4% → 79.0%`) and `43_Chorale` trombone rose from `70.7% → 74.0%`.
+- `24_Pirates` shows a lower exact-instrument score because the original arrangement places Violin 1's melody in the viola register, causing the three upper string labels to rotate by one slot. `43_Chorale` exported clean transposing key signatures (Bb trumpet, F horn, trombone, tuba) and a single printed tempo mark.
 
 ### 2. Earlier Synthetic Ground-Truth Benchmarks
 
@@ -34,10 +44,10 @@ An open-source music transcription project that builds MIDI, MusicXML, and MuseS
 | **Gemini 4 Neon xhigh** | Independent Review | 6-case suite **6/6** (`F1 1.000`, `0% FP`) | Caught masked `0.17s` triplet via `0.35x` slow-mo |
 | **Dettato 2.0** (Neural AMT) | Baseline (Unused) | Note **85.06 / 100** (`13-part` boss track `62.33`) | Drops to `83.28` on separated stems due to bleed artifacts |
 
-*(Currently simplifying the codebase/tool surface and expanding multi-piece URMP benchmarks before the full source release.)*
-
 ## Note
+
 I'm still learning software development and building this with heavy assistance from Gemini 4 Neon in Antigravity. English isn't my first language, so some phrasing in this file may feel rough.
 
 ## License
+
 MIT
